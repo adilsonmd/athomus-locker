@@ -1,7 +1,5 @@
 <script setup>
 import { onMounted, onUnmounted, ref, inject, } from 'vue';
-import HiddenFileService from "@/services/HiddenFileService";
-import AuthService from "@/services/AuthService";
 
 const visible = ref(false);
 const passcode = ref("");
@@ -95,6 +93,8 @@ const closeDialog = () => {
                 placeholder="••••••••"
                 required
                 autocomplete="current-password"
+                tabindex="0"
+                autofocus
               />
             </div>
             <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem;">

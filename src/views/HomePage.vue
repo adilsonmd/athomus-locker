@@ -153,7 +153,7 @@ onUnmounted(() => {
       <main class="file-manager">
         <div class="action-bar">
           <h2 style="font-size: 1.25rem; font-weight: 600;">
-            {{ fileStore.isUnlocked ? 'Diretório Privado (hidden/)' : 'Diretório Público (public/)' }}
+            {{ fileStore.isUnlocked ? 'Diretório' : 'Diretório (public/)' }}
           </h2>
           <input type="text" v-model="searchQuery" placeholder="Filtrar arquivos por nome..." class="search-input" />
         </div>
@@ -197,7 +197,7 @@ onUnmounted(() => {
                   </span>
                 </td>
                 <td>
-                  {{ file.fileSize ? (file.fileSize / 1024).toFixed(2) + ' KB' : 'N/A' }}
+                  {{ file.fileSize ? (file.fileSize / Math.pow(2, 20)).toFixed(2) + ' MB' : 'N/A' }}
                 </td>
                 <td>
                   {{ formatDate(file?.lastModified) }}
