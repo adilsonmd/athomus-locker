@@ -6,7 +6,7 @@ class AuthService {
 
             const response = await axios.post("https://api.athomushub.com.br/auth", { username, password });
 
-            return response.body;
+            return response.data;
         } catch (error) {
             console.error(error.message);
         }

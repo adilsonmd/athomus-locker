@@ -1,20 +1,59 @@
 export function getEncriptionKey() {
-    // Gera 32 bytes de pura aleatoriedade criptográfica
     const key = import.meta.env.VITE_HEX_KEY;
     return key;
 }
 
 /**
- * Baixa um arquivo criptografado do S3 e o descriptografa localmente no navegador
- * @param {string} fileKey - O caminho/chave do arquivo no S3 (ex: 'public/foto.png')
- * @param {string} rawKeyHex - A mesma chave hexadecimal de 64 caracteres usada no upload
- * @param {Object} creds - Credenciais temporárias da AWS
-
- * @returns {Promise<Blob>} O arquivo original descriptografado como um Blob
+ * Deriva uma chave AES-GCM 256 bits a partir do passcode usando PBKDF2 ou
+ * importa a chave estática hexadecimal do .env para descriptografia
  */
+async function getCryptoKey(passcode) {
+    if (passcode) {
+        const encoder = new TextEncoder();
+        const passwordBytes = encoder.encode(passcode);
+        const salt = encoder.encode("AthomusLockerSaltDeterministicStaticKey"); // Salt estático determinístico
 
-export async function downloadAndDecryptFile(awsResponse) {
-    console.log(awsResponse);
+        const baseKey = await window.crypto.subtle.importKey(
+            "raw",
+            passwordBytes,
+            "PBKDF2",
+            false,
+            ["deriveKey"]
+        );
+
+        return await window.crypto.subtle.deriveKey(
+            {
+                name: "PBKDF2",
+                salt: salt,
+                iterations: 100000,
+                hash: "SHA-256"
+            },
+            baseKey,
+            { name: "AES-GCM", length: 256 },
+            false,
+            ["decrypt"]
+        );
+    } else {
+        const rawKeyHex = getEncriptionKey();
+        const keyBytes = new Uint8Array(
+            rawKeyHex.match(/.{1,2}/g).map(byte => parseInt(byte, 16))
+        );
+
+        return await window.crypto.subtle.importKey(
+            "raw",
+            keyBytes,
+            { name: "AES-GCM" },
+            false,
+            ["decrypt"]
+        );
+    }
+}
+
+/**
+ * Baixa um arquivo criptografado do S3 e o descriptografa localmente no navegador
+ */
+export async function downloadAndDecryptFile(awsResponse, passcode = null) {
+    console.log("Iniciando descriptografia...");
     // 3. Recupera o IV que salvamos nos metadados durante o upload
     // O S3 retorna os metadados personalizados em letras minúsculas
     const ivMeta = awsResponse.Metadata["crypto-iv"];
@@ -27,21 +66,8 @@ export async function downloadAndDecryptFile(awsResponse) {
     // No navegador, a forma mais segura de ler o stream do SDK v3 é via transformToByteArray
     const encryptedBytes = await awsResponse.Body.transformToByteArray();
 
-    // 5. Prepara a Chave Criptográfica Hexadecimal (transformando de volta para 32 bytes)
-    const keyBytes = new Uint8Array(
-        getEncriptionKey().match(/.{1,2}/g).map(byte => parseInt(byte, 16))
-    );
-
-    console.log("Erro aqui? 1");
-    const cryptoKey = await window.crypto.subtle.importKey(
-        "raw",
-        keyBytes,
-        { name: "AES-GCM" },
-        false,
-        ["decrypt"] // Autoriza a operação de descriptografia
-    );
-
-    console.log("Erro aqui? 2");
+    // 5. Prepara a Chave Criptográfica correta (estática ou derivada)
+    const cryptoKey = await getCryptoKey(passcode);
 
     // 6. DESCRIPTOGRAFIA REAL (Roda nativamente no motor do navegador)
     const decryptedBuffer = await window.crypto.subtle.decrypt(
@@ -50,8 +76,7 @@ export async function downloadAndDecryptFile(awsResponse) {
         encryptedBytes
     );
 
-    console.log("Erro aqui? 3");
-    // 7. Descobre o ContentType original (se foi salvo no upload) ou define um padrão
+    // 7. Descobre o ContentType original ou define um padrão
     const contentType = awsResponse.ContentType || "application/octet-stream";
 
     // Retorna o arquivo descriptografado como um Blob pronto para consumo

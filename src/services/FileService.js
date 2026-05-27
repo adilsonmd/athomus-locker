@@ -62,6 +62,8 @@ export const PutFile = async (fileName, encryptedData, iv, bucketName, folder = 
             "crypto-iv": JSON.stringify(iv) // O IV não é secreto, pode ir nos metadados
         }
     }));
+
+    console.log("Envio OK");
 }
 
 export const GetFile = async (fileKey, bucketName) => {

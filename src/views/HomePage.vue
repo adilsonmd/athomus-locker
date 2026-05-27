@@ -1,189 +1,236 @@
 <script setup>
-import { ref, onMounted, provide, onUnmounted } from "vue";
-import { uploadEncryptedFile } from "@/utils/EncryptFile";
-import { downloadAndDecryptFile } from "@/utils/DecrypFile";
-import { ListFiles, PutFile, GetFile } from "@/services/FileService";
-
+import { ref, onMounted, provide, onUnmounted, computed } from "vue";
+import { useFileStore } from "@/stores/fileStore";
 import { formatDate } from "@/utils/DateUtil";
 
 import GenericModal from "./components/GenericModal.vue";
 import LockerDialog from "./components/LockerDialog.vue";
-import HiddenFileService from "@/services/HiddenFileService.js";
 
+const fileStore = useFileStore();
 const show = ref(false);
-const files = ref([]);
+const isDark = ref(false);
+const searchQuery = ref("");
 const filesSelected = ref([]);
-const processando = ref(false);
-const isHiddenVisible = ref(false);
+
+const isHiddenVisible = computed(() => fileStore.isUnlocked);
+provide("isHiddenVisible", isHiddenVisible);
 
 const handleSelectedFile = (file) => {
-    let fileFound = filesSelected.value.findIndex((f) => f === file.key);
+  let fileFound = filesSelected.value.findIndex((f) => f === file.key);
 
-    if (fileFound === -1) {
-        filesSelected.value.push(file.key);
-        return;
-    }
-
-    filesSelected.value.splice(fileFound, 1);
+  if (fileFound === -1) {
+    filesSelected.value.push(file.key);
     return;
-}
+  }
 
-const sendFile = async (file, folder) => {
-    const { encryptedData, iv } = await uploadEncryptedFile(file);
-
-    // FileService.PutFile
-    await PutFile(file.name, encryptedData, iv, import.meta.env.VITE_AWS_BUCKET_NAME, folder);
-
-    // Adiciona na lista ao final.
-    files.value.push({ fileName: file.name, fileSize: file.size, lastModified: new Date(), status: 'pend' });
+  filesSelected.value.splice(fileFound, 1);
+  return;
 }
 
 const handleFileUpload = async (event) => {
-    try {
-        const file = event.target.files?.[0];
-        if (!file) return;
+  try {
+    const file = event.target.files?.[0];
+    if (!file) return;
 
-        if (isHiddenVisible.value === true) {
-            sendFile(file, 'hidden');
-        } else {
-            sendFile(file, 'public')
-        }
-    } catch (error) {
-        console.error("Erro", error.message);
-    } finally {
-        closeModal();
-        //clearVisibility();
-    }
+    await fileStore.upload(file);
+  } catch (error) {
+    console.error("Erro no upload:", error.message);
+    alert("Erro ao realizar o upload do arquivo.");
+  } finally {
+    closeModal();
+  }
 }
 
-const handleFileDownload = async (nomeDoArquivoNoS3) => {
-    processando.value = true;
-    try {
-        const bucket = import.meta.env.VITE_AWS_BUCKET_NAME;
-
-        const response = await GetFile(nomeDoArquivoNoS3, bucket);
-
-        // 1. Executa o download e a descriptografia local
-        const arquivoDescriptografadoBlob = await downloadAndDecryptFile(response);
-
-        // 2. Opção A: Forçar o navegador a baixar o arquivo original para o computador
-        const url = window.URL.createObjectURL(arquivoDescriptografadoBlob);
-        const link = document.createElement('a');
-        link.href = url;
-
-        // Extrai apenas o nome final do arquivo para salvar correto
-        link.download = nomeDoArquivoNoS3.split('/').pop();
-
-        document.body.appendChild(link);
-        link.click();
-
-        // Limpeza de memória
-        document.body.removeChild(link);
-        window.URL.revokeObjectURL(url);
-
-        /* // Opção B: Se o arquivo for uma imagem e você só quiser exibir na tela:
-        exibindoImagem.value = window.URL.createObjectURL(arquivoDescriptografadoBlob);
-        */
-    } catch (error) {
-        console.error("Falha ao abrir arquivo:", error);
-        alert("Erro ao descriptografar o arquivo. Chave inválida ou arquivo corrompido.");
-    } finally {
-        processando.value = false;
-    }
-
-}
-
-const handleListFiles = async () => {
-    // FileService.ListFiles
-    clearVisibility();
-
-    const myFiles = await ListFiles(import.meta.env.VITE_AWS_BUCKET_NAME);
-
-    files.value = myFiles;
-}
-
-const handleHiddenEnabled = async () => {
-    isHiddenVisible.value = true;
-
-    const myFiles = await HiddenFileService.ListFileHidden(import.meta.env.VITE_AWS_BUCKET_NAME);
-
-    files.value = myFiles;
+const handleHiddenEnabled = async (passcode) => {
+  try {
+    await fileStore.unlock(passcode);
+  } catch (error) {
+    console.error("Erro ao desbloquear locker:", error);
+  }
 }
 
 const closeModal = () => {
-    show.value = false;
+  show.value = false;
 }
 
-onMounted(async () => {
-    clearVisibility();
+const triggerLockerOpen = () => {
+  const dialog = document.getElementById("my-dialog");
+  if (dialog) {
+    dialog.showModal();
+  }
+}
 
-    await handleListFiles();
+const toggleTheme = () => {
+  isDark.value = !isDark.value;
+  if (isDark.value) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    localStorage.setItem('theme', 'dark');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+    localStorage.setItem('theme', 'light');
+  }
+}
+
+const getFileTypeClass = (fileName) => {
+  if (!fileName) return 'badge';
+  const ext = fileName.split('.').pop().toLowerCase();
+  if (ext === 'pdf') return 'badge badge-pdf';
+  if (['png', 'jpg', 'jpeg', 'svg', 'webp'].includes(ext)) return 'badge badge-png';
+  if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) return 'badge badge-zip';
+  if (['doc', 'docx', 'txt', 'rtf'].includes(ext)) return 'badge badge-doc';
+  return 'badge';
+}
+
+const filteredFiles = computed(() => {
+  if (!searchQuery.value) return fileStore.files;
+  return fileStore.files.filter(f =>
+    f.fileName.toLowerCase().includes(searchQuery.value.toLowerCase())
+  );
+});
+
+onMounted(async () => {
+  const savedTheme = localStorage.getItem('theme');
+  if (savedTheme === 'dark') {
+    isDark.value = true;
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+  fileStore.lock();
 });
 
 onUnmounted(() => {
-    files.value = [];
-    clearVisibility();
-})
-
-const clearVisibility = () => {
-    isHiddenVisible.value = false;
-}
-provide("isHiddenVisible", isHiddenVisible);
+  fileStore.lock();
+});
 
 </script>
 
 <template>
-    <h1>Arquivos<span v-if="isHiddenVisible">🔓</span></h1>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="logo-section">
+        <span class="logo-icon">💼</span>
+        <h1 class="logo-title">Athomus Locker</h1>
+      </div>
+      <div class="header-actions">
+        <button @click="toggleTheme" class="btn btn-secondary btn-icon-only"
+          :title="isDark ? 'Ativar Tema Claro' : 'Ativar Tema Escuro'">
+          {{ isDark ? '☀️' : '🌙' }}
+        </button>
+      </div>
+    </header>
 
-    <div>
+    <!-- Main Grid -->
+    <div class="dashboard-grid">
+      <!-- Sidebar -->
+      <aside class="sidebar-panel">
+        <!-- Storage Status Card -->
+        <div class="card">
+          <h3 class="card-title">
+            <span>{{ fileStore.isUnlocked ? 'Locker 🔓' : 'Locker 🔒' }}</span>
+          </h3>
+          <button v-if="fileStore.isUnlocked" @click="fileStore.lock()" class="btn btn-danger btn-full">
+            Bloquear 🔒
+          </button>
 
-        <div>
-            <button @click="handleListFiles()">Refresh</button>
+          <p v-else>
+            Arquivos
+          </p>
         </div>
 
-        <div>
-            <button @click="show = true">Abrir modal</button>
+        <!-- Actions Card -->
+        <div class="card">
+          <h3 class="card-title">Gerenciar</h3>
+          <button @click="show = true" class="btn btn-primary btn-full" style="margin-bottom: 0.75rem;">
+            📤 Enviar Arquivo
+          </button>
+          <button @click="fileStore.loadFiles()" class="btn btn-secondary btn-full" :disabled="fileStore.loading">
+            🔄 Atualizar Lista
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main File Manager Area -->
+      <main class="file-manager">
+        <div class="action-bar">
+          <h2 style="font-size: 1.25rem; font-weight: 600;">
+            {{ fileStore.isUnlocked ? 'Diretório Privado (hidden/)' : 'Diretório Público (public/)' }}
+          </h2>
+          <input type="text" v-model="searchQuery" placeholder="Filtrar arquivos por nome..." class="search-input" />
         </div>
 
+        <div v-if="fileStore.loading"
+          style="text-align: center; padding: 3rem; color: var(--text-secondary); background-color: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--border-radius-lg);">
+          <span style="font-size: 1.5rem; display: inline-block; margin-bottom: 0.5rem;">⏳</span>
+          <p>Processando transação criptográfica no S3...</p>
+        </div>
+
+        <div v-else class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 40px;"></th>
+                <th>Nome do Arquivo</th>
+                <th>Extensão</th>
+                <th>Tamanho</th>
+                <th>Última Modificação</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="filteredFiles.length === 0">
+                <td colspan="6" style="text-align: center; padding: 4rem; color: var(--text-muted);">
+                  Nenhum arquivo encontrado neste diretório.
+                </td>
+              </tr>
+              <tr v-for="(file, index) in filteredFiles" :key="index">
+                <td>
+                  <input type="checkbox" @click="handleSelectedFile(file)" style="cursor: pointer;" />
+                </td>
+                <td>
+                  <button @click="fileStore.download(file.key)" class="file-name-btn" title="Baixar e Descriptografar">
+                    📄 {{ file.fileName }}
+                  </button>
+                </td>
+                <td>
+                  <span :class="getFileTypeClass(file.fileName)">
+                    {{ file.fileName.split('.').pop() }}
+                  </span>
+                </td>
+                <td>
+                  {{ file.fileSize ? (file.fileSize / 1024).toFixed(2) + ' KB' : 'N/A' }}
+                </td>
+                <td>
+                  {{ formatDate(file?.lastModified) }}
+                </td>
+                <td>
+                  <span class="badge badge-status badge-status-ok">
+                    {{ file.status }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
     </div>
 
-    <table>
-        <thead>
-            <tr>
-                <th></th>
-                <th>Nome</th>
-                <th>Tipo</th>
-                <th>Tamanho</th>
-                <th>Criado</th>
-                <th>status</th>
-            </tr>
-        </thead>
-        <tbody>
-            <template v-for="(file, index) in files" :key="index">
-
-                <tr :class="{ selected: file.selected }">
-                    <td>
-                        <input type="checkbox" @click="handleSelectedFile(file)" />
-                    </td>
-                    <td>
-                        <button @click="handleFileDownload(file.key)" class="">
-                            {{ file.fileName }}
-                        </button>
-                    </td>
-                    <td>{{ file.fileType }}</td>
-                    <td>{{ file.fileSize }}</td>
-                    <td>{{ formatDate(file?.lastModified) }}</td>
-                    <td>{{ file.status }}</td>
-                </tr>
-            </template>
-        </tbody>
-    </table>
-
-    <GenericModal v-model="show" title="Upload arquivo">
-
-        <!-- <button>Enviar arquivo</button> -->
-        <input type="file" @change="handleFileUpload($event)">
-
+    <!-- Upload Modal -->
+    <GenericModal v-model="show" title="Enviar Arquivo Encriptado">
+      <div class="form-group">
+        <label class="form-label">Selecione o arquivo que deseja hospedar de forma segura:</label>
+        <div class="file-dropzone" @click="$refs.fileInput.click()">
+          <span style="font-size: 2rem;">📁</span>
+          <div class="file-dropzone-text" style="font-weight: 500;">Clique para escolher um arquivo</div>
+          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">Ele será criptografado
+            localmente no seu navegador antes do envio.</div>
+        </div>
+        <input type="file" ref="fileInput" @change="handleFileUpload($event)" style="display: none;" />
+      </div>
+      <template #footer>
+        <button @click="closeModal" class="btn btn-secondary">Cancelar</button>
+      </template>
     </GenericModal>
+
     <LockerDialog @hidden-enabled="handleHiddenEnabled"></LockerDialog>
+  </div>
 </template>

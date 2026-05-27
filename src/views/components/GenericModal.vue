@@ -49,45 +49,57 @@ function overlayClick(e) {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(0, 0, 0, 0.5);
+    background: rgba(0, 0, 0, 0.4);
     z-index: 1000;
+    backdrop-filter: blur(4px);
 }
 
 .modal {
-    background: #fff;
-    border-radius: 8px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-lg);
+    box-shadow: var(--shadow-lg);
     max-height: 90vh;
     overflow: auto;
+    display: flex;
+    flex-direction: column;
 }
 
 .modal-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 16px;
-    border-bottom: 1px solid #eee;
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--border-color);
 }
 
 .modal-title {
     margin: 0;
-    font-size: 1.1rem;
+    font-size: 1.15rem;
+    font-weight: 600;
 }
 
 .modal-close {
     background: transparent;
     border: none;
-    font-size: 1.4rem;
+    font-size: 1.5rem;
     cursor: pointer;
+    color: var(--text-secondary);
+}
+
+.modal-close:hover {
+    color: var(--text-primary);
 }
 
 .modal-body {
-    padding: 16px;
+    padding: 1.5rem;
 }
 
 .modal-footer {
-    padding: 12px 16px;
-    border-top: 1px solid #eee;
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--border-color);
     text-align: right;
+    background-color: var(--bg-surface-hover);
 }
 </style>
