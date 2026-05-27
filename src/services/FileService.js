@@ -47,6 +47,8 @@ export const ListFiles = async (bucketName, prefix = "public") => {
 
 export const PutFile = async (fileName, encryptedData, iv, bucketName, folder = 'public') => {
     // 2. Inicializa o S3 Client padrão da AWS
+    console.log(`Sera armazenado em: ${folder}/${Date.now()}-${fileName}`);
+
     const s3Client = createS3Client();
 
     // 3. Envia o arquivo criptografado para o S3
@@ -75,8 +77,7 @@ export const GetFile = async (fileKey, bucketName) => {
         const response = await s3Client.send(command);
 
         // O Body vem como um Stream. Você pode transformá-lo em string, buffer ou enviar pro front
-        const dadosDoArquivo = await response.Body?.transformToString();
-        return dadosDoArquivo;
+        return response;
     } catch (error) {
         console.error("Erro ao baixar:", error);
     }

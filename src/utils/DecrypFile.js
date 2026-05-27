@@ -17,7 +17,7 @@ export async function downloadAndDecryptFile(awsResponse) {
     console.log(awsResponse);
     // 3. Recupera o IV que salvamos nos metadados durante o upload
     // O S3 retorna os metadados personalizados em letras minúsculas
-    const ivMeta = awsResponse.Metadata["x-amz-meta-crypto-iv"];
+    const ivMeta = awsResponse.Metadata["crypto-iv"];
     if (!ivMeta) {
         throw new Error("Este arquivo não possui o vetor de inicialização (IV) nos metadados.");
     }
@@ -29,7 +29,7 @@ export async function downloadAndDecryptFile(awsResponse) {
 
     // 5. Prepara a Chave Criptográfica Hexadecimal (transformando de volta para 32 bytes)
     const keyBytes = new Uint8Array(
-        getEncriptionKey.match(/.{1,2}/g).map(byte => parseInt(byte, 16))
+        getEncriptionKey().match(/.{1,2}/g).map(byte => parseInt(byte, 16))
     );
 
     console.log("Erro aqui? 1");

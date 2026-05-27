@@ -33,15 +33,35 @@ const openDialogHandler = (event) => {
     }
 }
 
+async function generateHash(senha) {
+    const encoder = new TextEncoder();
+    const data = encoder.encode(senha);
+
+    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+
+    const hashHex = hashArray
+        .map(b => b.toString(16).padStart(2, "0"))
+        .join("");
+
+    console.log(hashHex);
+
+    return hashHex;
+}
+
 const handleSubmit = async (event) => {
-    const response = await AuthService.authenticate("athomus", passcode.value);
-
-    if (response) {
-        console.log(response);
+    let hex = await generateHash();
+    if (hex == import.meta.env.VITE_PASSCODE) {
+        emit("hiddenEnabled", true);
+    } else {
+        alert("Nope");
     }
-    //emit("hiddenEnabled", isAuth);
 
-    //passcode.value = "";
+    passcode.value = "";
+    const dialog = document.getElementById("my-dialog");
+    dialog.close();
+
 }
 </script>
 

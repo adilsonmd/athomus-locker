@@ -28,10 +28,7 @@ const handleSelectedFile = (file) => {
     return;
 }
 
-const sendFile = async (folder) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
+const sendFile = async (file, folder) => {
     const { encryptedData, iv } = await uploadEncryptedFile(file);
 
     // FileService.PutFile
@@ -43,16 +40,19 @@ const sendFile = async (folder) => {
 
 const handleFileUpload = async (event) => {
     try {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
         if (isHiddenVisible.value === true) {
-            sendFile('public')
+            sendFile(file, 'hidden');
         } else {
-            sendFile('hidden');
+            sendFile(file, 'public')
         }
     } catch (error) {
         console.error("Erro", error.message);
     } finally {
         closeModal();
-        clearVisibility();
+        //clearVisibility();
     }
 }
 
@@ -133,7 +133,7 @@ provide("isHiddenVisible", isHiddenVisible);
 </script>
 
 <template>
-    <h1>Arquivos</h1>
+    <h1>Arquivos<span v-if="isHiddenVisible">🔓</span></h1>
 
     <div>
 
