@@ -144,7 +144,7 @@ onUnmounted(() => {
       <aside class="sidebar-panel">
         <!-- Storage Status Card -->
         <div class="card">
-          <h3 class="card-title" handleLockerTap>
+          <h3 class="card-title" @click="handleLockerTap" aria-readonly="true">
             <span>{{ fileStore.isUnlocked ? 'Locker 🔓' : 'Locker 🔒' }}</span>
           </h3>
           <button v-if="fileStore.isUnlocked" @click="fileStore.lock()" class="btn btn-danger btn-full">
