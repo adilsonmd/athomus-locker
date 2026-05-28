@@ -13,7 +13,26 @@ const searchQuery = ref("");
 const filesSelected = ref([]);
 
 const isHiddenVisible = computed(() => fileStore.isUnlocked);
+
 provide("isHiddenVisible", isHiddenVisible);
+
+const lockerTapCount = ref(0);
+let lockerTapTimer = null;
+
+const handleLockerTap = () => {
+  lockerTapCount.value++;
+
+  clearTimeout(lockerTapTimer);
+
+  lockerTapTimer = setTimeout(() => {
+    lockerTapCount.value = 0;
+  }, 1500);
+
+  if (lockerTapCount.value >= 5) {
+    triggerLockerOpen();
+    lockerTapCount.value = 0;
+  }
+}
 
 const handleSelectedFile = (file) => {
   let fileFound = filesSelected.value.findIndex((f) => f === file.key);
@@ -125,7 +144,7 @@ onUnmounted(() => {
       <aside class="sidebar-panel">
         <!-- Storage Status Card -->
         <div class="card">
-          <h3 class="card-title">
+          <h3 class="card-title" handleLockerTap>
             <span>{{ fileStore.isUnlocked ? 'Locker 🔓' : 'Locker 🔒' }}</span>
           </h3>
           <button v-if="fileStore.isUnlocked" @click="fileStore.lock()" class="btn btn-danger btn-full">
