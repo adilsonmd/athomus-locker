@@ -66,6 +66,7 @@ export const useFileStore = defineStore('fileStore', {
         const link = document.createElement('a');
         link.href = url;
         link.download = fileKey.split('/').pop();
+
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);

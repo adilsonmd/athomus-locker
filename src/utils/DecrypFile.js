@@ -53,7 +53,6 @@ async function getCryptoKey(passcode) {
  * Baixa um arquivo criptografado do S3 e o descriptografa localmente no navegador
  */
 export async function downloadAndDecryptFile(awsResponse, passcode = null) {
-    console.log("Iniciando descriptografia...");
     // 3. Recupera o IV que salvamos nos metadados durante o upload
     // O S3 retorna os metadados personalizados em letras minúsculas
     const ivMeta = awsResponse.Metadata["crypto-iv"];
@@ -77,7 +76,7 @@ export async function downloadAndDecryptFile(awsResponse, passcode = null) {
     );
 
     // 7. Descobre o ContentType original ou define um padrão
-    const contentType = awsResponse.ContentType || "application/octet-stream";
+    const contentType = "application/octet-stream";
 
     // Retorna o arquivo descriptografado como um Blob pronto para consumo
     return new Blob([decryptedBuffer], { type: contentType });
