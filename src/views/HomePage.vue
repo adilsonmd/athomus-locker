@@ -131,7 +131,7 @@ onUnmounted(() => {
         <h1 class="logo-title">Athomus Locker</h1>
       </div>
       <div class="header-actions">
-        <button @click="toggleTheme" class="btn btn-secondary btn-icon-only"
+        <button @click="toggleTheme" class="btn btn-secondary"
           :title="isDark ? 'Ativar Tema Claro' : 'Ativar Tema Escuro'">
           {{ isDark ? '☀️' : '🌙' }}
         </button>
@@ -253,3 +253,74 @@ onUnmounted(() => {
     <LockerDialog @hidden-enabled="handleHiddenEnabled"></LockerDialog>
   </div>
 </template>
+
+<style scope>
+@media (max-width: 768px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .sidebar-panel {
+    order: 1;
+  }
+
+  .file-manager {
+    order: 2;
+  }
+}
+
+@media (max-width: 768px) {
+  .app-header {
+    flex-direction: column;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+
+  .header-actions {
+    width: 100%;
+  }
+
+  .header-actions button {
+    width: 100%;
+  }
+}
+
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  min-width: 700px;
+}
+
+@media (max-width: 768px) {
+  .action-bar {
+    flex-direction: column;
+    gap: 0.75rem;
+    align-items: stretch;
+  }
+
+  .search-input {
+    width: 100%;
+  }
+
+  .btn-full {
+    width: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .logo-title {
+    font-size: 1.2rem;
+  }
+
+  .card {
+    padding: 1rem;
+  }
+
+  .app-container {
+    padding: 0.75rem;
+  }
+}
+</style>
