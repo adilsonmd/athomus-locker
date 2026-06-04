@@ -68,11 +68,19 @@ export async function downloadAndDecryptFile(awsResponse, passcode = null) {
     // 5. Prepara a Chave Criptográfica correta (estática ou derivada)
     const cryptoKey = await getCryptoKey(passcode);
 
+    // Evita problemas de desalinhamento de buffer ou offsets parciais em TypedArrays
+    // (como Uint8Array retornado por transformToByteArray) no Safari/WebKit e navegadores mobile.
+    // Passamos um ArrayBuffer limpo que contém exatamente os bytes criptografados.
+    const cleanEncryptedBuffer = encryptedBytes.buffer.slice(
+        encryptedBytes.byteOffset,
+        encryptedBytes.byteOffset + encryptedBytes.byteLength
+    );
+
     // 6. DESCRIPTOGRAFIA REAL (Roda nativamente no motor do navegador)
     const decryptedBuffer = await window.crypto.subtle.decrypt(
         { name: "AES-GCM", iv: iv },
         cryptoKey,
-        encryptedBytes
+        cleanEncryptedBuffer
     );
 
     // 7. Descobre o ContentType original ou define um padrão
