@@ -32,8 +32,8 @@ export const ListFiles = async (bucketName, prefix = "public") => {
 
         // 4. Mapeia a resposta para um formato amigável para o seu componente Vue
         return response.Contents.map((arquivo) => ({
-            key: arquivo.Key,           // Caminho completo do arquivo no S3 (ex: 'uploads/foto.png')
-            fileName: arquivo.Key.split('/').pop(), // Apenas o nome do arquivo (ex: 'foto.png')
+            key: arquivo.Key,           // Caminho completo do arquivo no S3 (ex: 'uploads/foto.png.enc')
+            fileName: arquivo.Key.split('/').pop().replace(/\.enc$/, ''), // Exibe sem o sufixo .enc se houver
             fileSize: arquivo.Size,         // Tamanho em bytes
             lastModified: arquivo.LastModified, // Objeto Date com a última modificação,
             status: 'ok'
@@ -53,9 +53,10 @@ export const PutFile = async (fileName, encryptedData, iv, bucketName, folder = 
 
     // 3. Envia o arquivo criptografado para o S3
     // Guardamos o IV nos metadados do objeto para o download saber como abrir
+    // Salvamos com a extensão .enc para evitar que o navegador móvel tente fazer streaming e aborte o download
     await s3Client.send(new PutObjectCommand({
         Bucket: bucketName,
-        Key: `${folder}/${Date.now()}-${fileName}`,
+        Key: `${folder}/${Date.now()}-${fileName}.enc`,
         Body: encryptedData,
         ContentType: "application/octet-stream", // Payload agora é binário puro
         Metadata: {
@@ -70,7 +71,6 @@ export const GetFile = async (fileKey, bucketName) => {
     const command = new GetObjectCommand({
         Bucket: bucketName,
         Key: fileKey,
-        Range: "bytes=0-", // Força o download de todo o arquivo, impedindo que o Safari/navegadores móveis façam requisições de range parciais automáticas (como bytes=0-1) ao detectar extensões de mídia como .mp4
     });
 
     try {

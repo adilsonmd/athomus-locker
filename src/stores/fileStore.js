@@ -65,7 +65,7 @@ export const useFileStore = defineStore('fileStore', {
         const url = window.URL.createObjectURL(decryptedBlob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = fileKey.split('/').pop();
+        link.download = fileKey.split('/').pop().replace(/\.enc$/, '');
 
         document.body.appendChild(link);
         link.click();
