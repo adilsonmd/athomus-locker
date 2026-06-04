@@ -70,6 +70,7 @@ export const GetFile = async (fileKey, bucketName) => {
     const command = new GetObjectCommand({
         Bucket: bucketName,
         Key: fileKey,
+        Range: "bytes=0-", // Força o download de todo o arquivo, impedindo que o Safari/navegadores móveis façam requisições de range parciais automáticas (como bytes=0-1) ao detectar extensões de mídia como .mp4
     });
 
     try {
@@ -82,5 +83,6 @@ export const GetFile = async (fileKey, bucketName) => {
         return response;
     } catch (error) {
         console.error("Erro ao baixar:", error);
+        throw error;
     }
 }
