@@ -1,6 +1,6 @@
 <template>
     <div v-if="props.modelValue" class="modal-overlay" @click="overlayClick">
-        <div class="modal" :style="{ width: props.width }" @click.stop>
+        <div class="modal" :style="{ width: '100%', maxWidth: props.width }" @click.stop>
             <header class="modal-header">
                 <slot name="header">
                     <h3 class="modal-title">{{ props.title }}</h3>

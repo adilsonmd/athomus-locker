@@ -159,7 +159,7 @@ onUnmounted(() => {
         <!-- Actions Card -->
         <div class="card">
           <h3 class="card-title">Gerenciar</h3>
-          <button @click="show = true" class="btn btn-primary btn-full" style="margin-bottom: 0.75rem;">
+          <button @click="show = true" class="btn btn-primary btn-full mb-3">
             📤 Enviar Arquivo
           </button>
           <button @click="fileStore.loadFiles()" class="btn btn-secondary btn-full" :disabled="fileStore.loading">
@@ -171,15 +171,14 @@ onUnmounted(() => {
       <!-- Main File Manager Area -->
       <main class="file-manager">
         <div class="action-bar">
-          <h2 style="font-size: 1.25rem; font-weight: 600;">
+          <h2 class="font-semibold" style="font-size: 1.25rem;">
             {{ fileStore.isUnlocked ? 'Diretório' : 'Diretório (public/)' }}
           </h2>
           <input type="text" v-model="searchQuery" placeholder="Filtrar arquivos por nome..." class="search-input" />
         </div>
 
-        <div v-if="fileStore.loading"
-          style="text-align: center; padding: 3rem; color: var(--text-secondary); background-color: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--border-radius-lg);">
-          <span style="font-size: 1.5rem; display: inline-block; margin-bottom: 0.5rem;">⏳</span>
+        <div v-if="fileStore.loading" class="loading-box">
+          <span class="loading-box-icon">⏳</span>
           <p>Processando transação criptográfica no S3...</p>
         </div>
 
@@ -187,7 +186,7 @@ onUnmounted(() => {
           <table>
             <thead>
               <tr>
-                <th style="width: 40px;"></th>
+                <th class="col-checkbox"></th>
                 <th>Nome do Arquivo</th>
                 <th>Extensão</th>
                 <th>Tamanho</th>
@@ -197,13 +196,13 @@ onUnmounted(() => {
             </thead>
             <tbody>
               <tr v-if="filteredFiles.length === 0">
-                <td colspan="6" style="text-align: center; padding: 4rem; color: var(--text-muted);">
+                <td colspan="6" class="table-empty">
                   Nenhum arquivo encontrado neste diretório.
                 </td>
               </tr>
               <tr v-for="(file, index) in filteredFiles" :key="index">
                 <td>
-                  <input type="checkbox" @click="handleSelectedFile(file)" style="cursor: pointer;" />
+                  <input type="checkbox" @click="handleSelectedFile(file)" class="cursor-pointer" />
                 </td>
                 <td>
                   <button @click="fileStore.download(file.key)" class="file-name-btn" title="Baixar e Descriptografar">
@@ -239,11 +238,10 @@ onUnmounted(() => {
         <label class="form-label">Selecione o arquivo que deseja hospedar de forma segura:</label>
         <div class="file-dropzone" @click="$refs.fileInput.click()">
           <span style="font-size: 2rem;">📁</span>
-          <div class="file-dropzone-text" style="font-weight: 500;">Clique para escolher um arquivo</div>
-          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">Ele será criptografado
-            localmente no seu navegador antes do envio.</div>
+          <div class="file-dropzone-text font-medium">Clique para escolher um arquivo</div>
+          <div class="dropzone-text-muted">Ele será criptografado localmente no seu navegador antes do envio.</div>
         </div>
-        <input type="file" ref="fileInput" @change="handleFileUpload($event)" style="display: none;" />
+        <input type="file" ref="fileInput" @change="handleFileUpload($event)" class="hidden" />
       </div>
       <template #footer>
         <button @click="closeModal" class="btn btn-secondary">Cancelar</button>
@@ -254,7 +252,7 @@ onUnmounted(() => {
   </div>
 </template>
 
-<style scope>
+<style scoped>
 @media (max-width: 768px) {
   .dashboard-grid {
     grid-template-columns: 1fr !important;

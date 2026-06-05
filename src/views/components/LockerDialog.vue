@@ -69,17 +69,14 @@ const closeDialog = () => {
 
 <template>
   <dialog id="my-dialog">
-    <div style="display: flex; flex-direction: column; gap: 1rem;">
-      <header style="display: flex; justify-content: end; align-items: center; padding-bottom: 0.75rem;">
-       <!--  <h3 style="font-size: 1.1rem; font-weight: 600; display: flex; align-items: center; gap: 0.5rem; color: var(--text-primary);">
-          {{ isHiddenVisible ? '🔓 Locker Desbloqueado' : '🔒 Acesso Restrito' }}
-        </h3> -->
-        <button @click="closeDialog" style="background: none; border: none; font-size: 1.25rem; cursor: pointer; color: var(--text-secondary);">×</button>
+    <div class="dialog-content">
+      <header class="dialog-header">
+        <button @click="closeDialog" class="dialog-close-btn">×</button>
       </header>
 
-      <div style="padding: 0.5rem 0;">
+      <div class="dialog-body">
         <template v-if="!isHiddenVisible">
-          <form @submit.prevent="handleSubmit" style="display: flex; flex-direction: column; gap: 1rem;">
+          <form @submit.prevent="handleSubmit" class="flex-column gap-1">
             <div class="form-group">
               <label for="passcode-input" class="form-label">Passcode</label>
               <input 
@@ -94,16 +91,16 @@ const closeDialog = () => {
                 autofocus
               />
             </div>
-            <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem;">
+            <div class="dialog-footer-actions">
               <button type="button" @click="closeDialog" class="btn btn-secondary">Cancelar</button>
               <button type="submit" class="btn btn-primary">Desbloquear</button>
             </div>
           </form>
         </template>
         <template v-else>
-          <div style="text-align: center; padding: 1.5rem 0; display: flex; flex-direction: column; gap: 0.75rem; align-items: center;">
+          <div class="dialog-success-view">
             <span style="font-size: 2.5rem;">🎉</span>
-            <h4 style="font-size: 1rem; font-weight: 600; color: var(--text-primary);">Locker Ativo com Sucesso!</h4>
+            <h4 class="font-semibold" style="font-size: 1rem; color: var(--text-primary);">Locker Ativo com Sucesso!</h4>
             <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.4;">
               Você agora tem autorização em memória para descriptografar os arquivos ocultos.
             </p>
